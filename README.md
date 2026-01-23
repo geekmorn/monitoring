@@ -34,6 +34,7 @@ Complete, ready-to-use monitoring solution for servers and Docker containers.
 - **cAdvisor** mounts Linux-specific paths (`/sys`, `/var/lib/docker`)
 - On macOS/Windows, Docker runs in a VM, making host metrics inaccessible
 - ARM support for cAdvisor may vary; use specific version if issues occur
+- Uses `network_mode: host` which is not supported on Docker Desktop (macOS/Windows)
 
 ---
 
@@ -70,7 +71,7 @@ All containers should show `Up` status.
 
 ### 4. Access Grafana
 
-Open `http://<server-ip>:82` and login with credentials from `.env`.
+Open `http://<server-ip>:3050` and login with credentials from `.env`.
 
 ---
 
@@ -93,7 +94,7 @@ File: `prometheus.yml`
 | `ADMIN_USER` | Administrator username |
 | `ADMIN_PASSWORD` | Administrator password |
 
-Default port: **82**
+Default port: **3050**
 
 ### Updating Dashboards / Datasources
 
@@ -111,7 +112,17 @@ Grafana reloads provisioning files on startup. Changes will be applied after res
 
 | Service | URL |
 |---------|-----|
-| Grafana | `http://<ip>:82` |
+| Grafana | `http://<ip>:3050` |
 | Prometheus | `http://<ip>:9090` |
 | cAdvisor | `http://<ip>:8080` |
 | Node Exporter | `http://<ip>:9100/metrics` |
+
+---
+
+## Architecture
+
+This stack uses `network_mode: host` for Prometheus, Node Exporter, and Grafana to ensure reliable communication between services on Linux systems. This approach:
+
+- Eliminates Docker network isolation issues
+- Allows direct access to host metrics
+- Requires ports 3000, 8080, 9090, 9100 to be available on the host
