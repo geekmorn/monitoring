@@ -1,128 +1,61 @@
 # Monitoring Stack
 
-Complete, ready-to-use monitoring solution for servers and Docker containers.
+<p>
+  <a href="https://docs.docker.com/compose/"><img alt="Docker Compose 2.0+" src="https://shieldcn.dev/badge/Docker_Compose-2.0%2B-2496ED.svg?logo=docker&variant=secondary" /></a>
+  <a href="https://prometheus.io/"><img alt="Prometheus" src="https://shieldcn.dev/badge/Prometheus-metrics-E6522C.svg?logo=prometheus&variant=secondary" /></a>
+  <a href="https://grafana.com/"><img alt="Grafana" src="https://shieldcn.dev/badge/Grafana-dashboards-F46800.svg?logo=grafana&variant=secondary" /></a>
+  <img alt="Platform: Linux" src="https://shieldcn.dev/badge/platform-Linux-FCC624.svg?logo=linux&variant=secondary" />
+</p>
 
-## Included
-
-| Component | Description |
-|-----------|-------------|
-| [Prometheus](https://prometheus.io/) | Metrics collection and storage |
-| [Grafana](https://grafana.com/) | Visualization with pre-configured datasource |
-| [Node Exporter](https://prometheus.io/docs/guides/node-exporter/) | Host metrics (CPU, RAM, disk, network) |
-| [cAdvisor](https://github.com/google/cadvisor) | Docker container metrics |
-
-## Dashboards
-
-| Dashboard | Metrics |
-|-----------|---------|
-| Node Exporter | CPU, RAM, disk usage, network I/O, system load |
-| Docker / cAdvisor | Container resources, CPU/RAM per container |
-
----
-
-## Platform Support
-
-| Component | Linux x86_64 | Linux ARM | macOS | Windows |
-|-----------|:------------:|:---------:|:-----:|:-------:|
-| Prometheus | ✅ | ✅ | ✅ | ✅ |
-| Grafana | ✅ | ✅ | ✅ | ✅ |
-| Node Exporter | ✅ | ✅ | ❌ | ❌ |
-| cAdvisor | ✅ | ⚠️ | ❌ | ❌ |
-
-**Notes:**
-- **Node Exporter** relies on Linux `/proc` and `/sys` filesystems
-- **cAdvisor** mounts Linux-specific paths (`/sys`, `/var/lib/docker`)
-- On macOS/Windows, Docker runs in a VM, making host metrics inaccessible
-- ARM support for cAdvisor may vary; use specific version if issues occur
-- Uses `network_mode: host` which is not supported on Docker Desktop (macOS/Windows)
-
----
+Ready-to-use Docker Compose stack for monitoring a Linux host and its Docker containers: Prometheus, Grafana, Node Exporter and cAdvisor with pre-provisioned dashboards.
 
 ## Requirements
 
-- [Docker](https://docs.docker.com/engine/install/) 20.10+
-- [Docker Compose](https://docs.docker.com/compose/install/) 2.0+
+- Linux host (x86_64; ARM may work, cAdvisor support varies)
+- [Docker Engine](https://docs.docker.com/engine/install/) 20.10+ with [Compose](https://docs.docker.com/compose/install/) 2.0+
+- Free ports: `3050`, `8080`, `9090`, `9100`
 
----
+> [!NOTE]
+> Docker Desktop (macOS/Windows) is not supported: the stack relies on `network_mode: host` and Linux `/proc`, `/sys` and `/var/lib/docker`.
 
-## Installation
-
-### 1. Clone and Configure
+## Quick start
 
 ```bash
-git clone <repository-url> monitoring
+git clone git@github.com:geekmorn/monitoring.git
 cd monitoring
-cp .env.example .env
-```
-
-### 2. Start Services
-
-```bash
+cp .env.example .env   # set ADMIN_USER and ADMIN_PASSWORD
 docker compose up -d
 ```
 
-### 3. Verify
+Open `http://<server-ip>:3050` and sign in with the credentials from `.env`.
 
-```bash
-docker compose ps
-```
+## Services
 
-All containers should show `Up` status.
+| Service | Purpose | Endpoint |
+|---------|---------|----------|
+| [Grafana](https://grafana.com/) | Dashboards | `http://<ip>:3050` |
+| [Prometheus](https://prometheus.io/) | Metrics storage | `http://<ip>:9090` |
+| [cAdvisor](https://github.com/google/cadvisor) | Container metrics | `http://<ip>:8080` |
+| [Node Exporter](https://github.com/prometheus/node_exporter) | Host metrics | `http://<ip>:9100/metrics` |
 
-### 4. Access Grafana
+## Dashboards
 
-Open `http://<server-ip>:3050` and login with credentials from `.env`.
+Provisioned automatically from [`grafana/provisioning/dashboards/json`](grafana/provisioning/dashboards/json):
 
----
+- **Node Exporter** — CPU, memory, disk, network I/O, system load
+- **Docker / cAdvisor** — CPU and memory per container
 
 ## Configuration
 
-### Prometheus
+| Setting | Default | Where |
+|---------|---------|-------|
+| Grafana admin credentials | — | `.env` |
+| Grafana port | `3050` | `docker-compose.yml` (`GF_SERVER_HTTP_PORT`) |
+| Scrape interval | `15s` | `prometheus.yml` |
+| Retention | `30d` / `10GB` | `docker-compose.yml` (Prometheus flags) |
 
-File: `prometheus.yml`
-
-| Parameter | Value | Description |
-|-----------|-------|-------------|
-| `scrape_interval` | 15s | Metrics collection interval |
-| `retention.time` | 30d | Data retention period |
-| `retention.size` | 10GB | Maximum storage size |
-
-### Grafana (.env)
-
-| Parameter | Description |
-|-----------|-------------|
-| `ADMIN_USER` | Administrator username |
-| `ADMIN_PASSWORD` | Administrator password |
-
-Default port: **3050**
-
-### Updating Dashboards / Datasources
-
-After modifying files in `grafana/provisioning/`:
+After changing anything in `grafana/provisioning/`, apply it with:
 
 ```bash
 docker compose restart grafana
 ```
-
-Grafana reloads provisioning files on startup. Changes will be applied after restart.
-
----
-
-## Services
-
-| Service | URL |
-|---------|-----|
-| Grafana | `http://<ip>:3050` |
-| Prometheus | `http://<ip>:9090` |
-| cAdvisor | `http://<ip>:8080` |
-| Node Exporter | `http://<ip>:9100/metrics` |
-
----
-
-## Architecture
-
-This stack uses `network_mode: host` for Prometheus, Node Exporter, and Grafana to ensure reliable communication between services on Linux systems. This approach:
-
-- Eliminates Docker network isolation issues
-- Allows direct access to host metrics
-- Requires ports 3000, 8080, 9090, 9100 to be available on the host
